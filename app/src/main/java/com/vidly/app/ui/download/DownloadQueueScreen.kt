@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -21,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -107,21 +110,35 @@ fun DownloadQueueItemInline(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (item.status == DownloadStatus.DOWNLOADING) {
-                        Button(onClick = onPause, modifier = Modifier.padding(0.dp)) {
-                            Text("Jeda", style = MaterialTheme.typography.labelSmall)
+                        IconButton(onClick = onPause) {
+                            Icon(
+                                Icons.Default.Pause,
+                                contentDescription = "Jeda",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                     if (item.status == DownloadStatus.PAUSED) {
-                        Button(onClick = onPause, modifier = Modifier.padding(0.dp)) {
-                            Text("Lanjut", style = MaterialTheme.typography.labelSmall)
+                        IconButton(onClick = onPause) {
+                            Icon(
+                                Icons.Default.PlayArrow,
+                                contentDescription = "Lanjut",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
-                    Button(
+                    IconButton(
                         onClick = onRemove,
-                        modifier = Modifier.padding(0.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        modifier = Modifier.padding(0.dp)
                     ) {
-                        Text("Hapus", style = MaterialTheme.typography.labelSmall)
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Hapus",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
