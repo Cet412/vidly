@@ -7,7 +7,7 @@
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-2024.09-4285F4?logo=jetpackcompose&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-**Unduh video & foto dari Instagram, TikTok, dan YouTube langsung dari share menu.**
+**Unduh video dari Instagram, TikTok, dan YouTube langsung dari share menu.**
 
 </div>
 
@@ -16,8 +16,9 @@
 ## ✨ Fitur
 
 - **Share Intent** — Bagikan link dari Instagram/TikTok/YouTube → Vidly langsung unduh di background
+- **Hanya video** — Konten foto ditolak backend; yang diunduh hanya video
 - **Tanpa login** — Tidak perlu akun atau database cloud
-- **Riwayat lokal** — Semua unduhan tersimpan di galeri (`Movies/Vidly`, `Pictures/Vidly`)
+- **Riwayat lokal** — Semua unduhan video tersimpan di galeri (`Movies/Vidly`)
 - **Notifikasi progress** — Lihat progres unduhan dan notifikasi selesai
 - **Error handling** — Retry otomatis, pesan error dalam Bahasa Indonesia
 - **Rate limit** — 5 unduhan/jam per IP (backend)
@@ -41,7 +42,9 @@
 Unduh dari [GitHub Actions](https://github.com/Cet412/vidly/actions) → pilih run terbaru → **Artifacts** → `vidly-staging-debug`.
 
 ### Release (Signed)
-Unduh dari [GitHub Releases](https://github.com/Cet412/vidly/releases) (hanya rilis resmi).
+APK release dibuat oleh workflow `android-release.yml` (push ke `main` atau saat release dibuat)
+dan tersedia sebagai artifact `vidly-release` di [GitHub Actions](https://github.com/Cet412/vidly/actions).
+Workflow tidak membuat GitHub Release otomatis.
 
 ## 🚀 Build Lokal
 
@@ -95,20 +98,23 @@ vidly/
 ├── app/
 │   ├── src/main/
 │   │   ├── java/com/vidly/app/
-│   │   │   ├── MainActivity.kt          # UI + download flow
+│   │   │   ├── MainActivity.kt          # UI + share-intent flow
 │   │   │   ├── data/
 │   │   │   │   ├── api/                 # Retrofit client
-│   │   │   │   └── repository/          # DownloadRepository
+│   │   │   │   ├── local/               # Room (history)
+│   │   │   │   ├── manager/             # DownloadManager (queue)
+│   │   │   │   ├── model/               # DownloadItem + status
+│   │   │   │   └── repository/          # DownloadRepository, HistoryRepository
 │   │   │   ├── notification/            # NotificationHelper
-│   │   │   ├── receiver/                # ShareReceiver
 │   │   │   ├── service/                 # DownloadService (background)
+│   │   │   ├── ui/                      # Compose: download, history, theme
 │   │   │   └── util/                    # NetworkUtils
 │   │   └── res/
 │   │       └── drawable/                # ic_download, ic_done
 │   └── build.gradle.kts
 ├── .github/workflows/
 │   ├── android-build.yml                # CI: build + test
-│   └── android-release.yml              # CD: signed APK + release
+│   └── android-release.yml              # CD: signed APK artifact
 ├── README.md
 └── .gitignore
 ```
@@ -128,7 +134,7 @@ vidly/
 | Workflow | Trigger | Output |
 |---|---|---|
 | `android-build.yml` | push/PR ke `staging`/`main` | APK debug + test report |
-| `android-release.yml` | push ke `main` + tag `v*` | APK release signed + GitHub Release |
+| `android-release.yml` | push ke `main` / release dibuat | APK release signed (artifact) |
 
 ### Secrets yang diperlukan
 | Secret | Deskripsi |
