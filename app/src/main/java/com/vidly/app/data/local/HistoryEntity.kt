@@ -12,6 +12,7 @@ data class HistoryEntity(
     val filePath: String,
     val fileSize: Long,
     val mimeType: String,
+    val thumbnailPath: String? = null,
     val downloadedAt: Long = System.currentTimeMillis(),
     val status: String = "success"
 )

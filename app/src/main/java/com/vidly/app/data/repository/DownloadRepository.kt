@@ -14,6 +14,7 @@ import com.vidly.app.data.manager.DownloadManager
 import com.vidly.app.data.repository.HistoryRepository
 import com.vidly.app.notification.NotificationHelper
 import com.vidly.app.util.NetworkUtils
+import com.vidly.app.util.ThumbnailUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -21,9 +22,13 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.zip.ZipFile
 
 sealed interface DownloadResult {
     data class Success(val uri: Uri, val bytes: Long) : DownloadResult
@@ -142,6 +147,12 @@ class DownloadRepository {
             val isImage = mimeType.startsWith("image/")
             val contentLength = response.header("Content-Length")?.toLongOrNull() ?: 0L
             Log.d(TAG, "nama file=$displayName size=$contentLength mime=$mimeType isImage=$isImage")
+            downloadManager.updateTitle(downloadId, displayName)
+
+            // Photo carousels arrive as one ZIP; unpack each entry into MediaStore.
+            if (mimeType == "application/zip" || displayName.endsWith(".zip", ignoreCase = true)) {
+                return saveZip(context, body.byteStream(), contentLength, notif, downloadId, downloadManager, url)
+            }
 
             val uri = createMediaStoreEntry(context, displayName, mimeType, isImage)
                 ?: return DownloadResult.Failure(DownloadError.Storage("Gagal membuat entri MediaStore"))
@@ -177,6 +188,10 @@ class DownloadRepository {
             notif.showCompletionNotification("Unduhan selesai!", displayName)
             notif.cancelNotification()
 
+            // Foto memakai dirinya sendiri sebagai preview; video butuh frame.
+            val thumbnailPath = if (isImage) uri.toString() else ThumbnailUtil.create(context, uri)
+            downloadManager.setThumbnail(downloadId, thumbnailPath)
+
             // Simpan ke history DB
             try {
                 HistoryRepository(context).insert(
@@ -191,7 +206,8 @@ class DownloadRepository {
 },
                         filePath = uri.toString(),
                         fileSize = written,
-                        mimeType = mimeType
+                        mimeType = mimeType,
+                        thumbnailPath = thumbnailPath
                     )
                 )
             } catch (e: Exception) {
@@ -200,6 +216,130 @@ class DownloadRepository {
 
             return DownloadResult.Success(uri, written)
         }
+    }
+
+    /**
+     * Saves a ZIP of photos: each image entry becomes its own MediaStore item
+     * and history row, so the gallery and history both show real photos.
+     */
+    private suspend fun saveZip(
+        context: Context,
+        input: InputStream,
+        contentLength: Long,
+        notif: NotificationHelper,
+        downloadId: String,
+        downloadManager: DownloadManager,
+        url: String
+    ): DownloadResult {
+        val zipFile = File(context.cacheDir, "vidly_${System.currentTimeMillis()}.zip")
+        return try {
+            zipFile.outputStream().use { out ->
+                copyWithProgress(input, out, contentLength, notif, downloadId, downloadManager)
+            }
+
+            val historyRepository = HistoryRepository(context)
+            var firstUri: Uri? = null
+            var savedCount = 0
+            var totalBytes = 0L
+
+            val zip = ZipFile(zipFile)
+            try {
+                val entries = zip.entries().asSequence()
+                    .filter { !it.isDirectory }
+                    .take(MAX_ZIP_ENTRIES)
+                    .toList()
+
+                if (entries.isEmpty()) {
+                    return DownloadResult.Failure(DownloadError.Unknown("ZIP kosong"))
+                }
+
+                for (entry in entries) {
+                    val name = entry.name.substringAfterLast('/')
+                    val mime = guessMimeType(name, null)
+                    val isImage = mime.startsWith("image/")
+                    if (!isImage && !mime.startsWith("video/")) {
+                        Log.w(TAG, "lewati entri non-media: ${entry.name}")
+                        continue
+                    }
+
+                    val display = "Vidly_$name"
+                    val uri = createMediaStoreEntry(context, display, mime, isImage) ?: continue
+                    val written = try {
+                        zip.getInputStream(entry).use { ins ->
+                            context.contentResolver.openOutputStream(uri)!!.use { ins.copyTo(it) }
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "gagal mengekstrak $name", e)
+                        context.contentResolver.delete(uri, null, null)
+                        continue
+                    }
+
+                    context.contentResolver.update(
+                        uri,
+                        ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                        null,
+                        null
+                    )
+
+                    historyRepository.insert(
+                        HistoryEntity(
+                            url = url,
+                            title = display,
+                            platform = extractPlatform(url),
+                            filePath = uri.toString(),
+                            fileSize = written,
+                            mimeType = mime,
+                            thumbnailPath = if (isImage) uri.toString() else ThumbnailUtil.create(context, uri)
+                        )
+                    )
+
+                    if (firstUri == null) firstUri = uri
+                    savedCount++
+                    totalBytes += written
+                }
+            } finally {
+                zip.close()
+            }
+
+            val uri = firstUri
+            if (uri == null || savedCount == 0) {
+                DownloadResult.Failure(DownloadError.Unknown("Tidak ada foto yang bisa disimpan"))
+            } else {
+                downloadManager.setThumbnail(downloadId, uri.toString())
+                notif.showCompletionNotification("Unduhan selesai!", "$savedCount file disimpan")
+                notif.cancelNotification()
+                DownloadResult.Success(uri, totalBytes)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "gagal memproses ZIP", e)
+            DownloadResult.Failure(DownloadError.Storage(e.message ?: "storage error"))
+        } finally {
+            zipFile.delete()
+        }
+    }
+
+    private fun copyWithProgress(
+        input: InputStream,
+        out: OutputStream,
+        total: Long,
+        notif: NotificationHelper,
+        downloadId: String,
+        downloadManager: DownloadManager
+    ): Long {
+        var totalWritten = 0L
+        input.use { ins ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = ins.read(buffer)
+                if (read == -1) break
+                out.write(buffer, 0, read)
+                totalWritten += read
+                val percent = (totalWritten * 100 / maxOf(total, 1L)).toInt().coerceIn(0, 100)
+                notif.showProgressNotification("Mengunduh...", percent)
+                downloadManager.updateProgress(downloadId, totalWritten, total)
+            }
+        }
+        return totalWritten
     }
 
     private fun createMediaStoreEntry(context: Context, displayName: String, mimeType: String, isImage: Boolean): Uri? {
@@ -247,6 +387,7 @@ class DownloadRepository {
 
     companion object {
         private const val TAG = "VidlyDownload"
+        private const val MAX_ZIP_ENTRIES = 20
 
         fun extractPlatform(url: String): String = when {
             url.contains("instagram", ignoreCase = true) -> "Instagram"

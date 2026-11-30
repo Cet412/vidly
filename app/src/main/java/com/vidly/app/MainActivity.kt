@@ -166,13 +166,13 @@ fun VidlyHome(
                     Text("Riwayat")
                 }
             }
-            Text(text = "Unduh video dari URL yang dibagikan ke aplikasi.")
+            Text(text = "Unduh video atau foto dari URL yang dibagikan ke aplikasi.")
 
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("URL video") },
+                label = { Text("URL video atau foto") },
                 singleLine = true
             )
 

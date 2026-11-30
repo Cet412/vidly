@@ -7,7 +7,7 @@
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-2024.09-4285F4?logo=jetpackcompose&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-**Unduh video dari Instagram, TikTok, dan YouTube langsung dari share menu.**
+**Unduh video dan foto dari Instagram, TikTok, dan YouTube langsung dari share menu.**
 
 </div>
 
@@ -16,9 +16,10 @@
 ## ✨ Fitur
 
 - **Share Intent** — Bagikan link dari Instagram/TikTok/YouTube → Vidly langsung unduh di background
-- **Hanya video** — Konten foto ditolak backend; yang diunduh hanya video
+- **Video & foto** — Post video diunduh apa adanya; post foto disimpan ke `Pictures/Vidly` (carousel menjadi beberapa file)
 - **Tanpa login** — Tidak perlu akun atau database cloud
-- **Riwayat lokal** — Semua unduhan video tersimpan di galeri (`Movies/Vidly`)
+- **Riwayat lokal** — Unduhan tersimpan di galeri (`Movies/Vidly` untuk video, `Pictures/Vidly` untuk foto)
+- **Thumbnail** — Pratinjau video/foto tampil di riwayat dan antrean unduhan
 - **Notifikasi progress** — Lihat progres unduhan dan notifikasi selesai
 - **Error handling** — Retry otomatis, pesan error dalam Bahasa Indonesia
 - **Rate limit** — 5 unduhan/jam per IP (backend)
@@ -107,8 +108,8 @@ vidly/
 │   │   │   │   └── repository/          # DownloadRepository, HistoryRepository
 │   │   │   ├── notification/            # NotificationHelper
 │   │   │   ├── service/                 # DownloadService (background)
-│   │   │   ├── ui/                      # Compose: download, history, theme
-│   │   │   └── util/                    # NetworkUtils
+│   │   │   ├── ui/                      # Compose: download, history, components, theme
+│   │   │   └── util/                    # NetworkUtils, ThumbnailUtil
 │   │   └── res/
 │   │       └── drawable/                # ic_download, ic_done
 │   └── build.gradle.kts

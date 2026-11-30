@@ -9,6 +9,7 @@ data class DownloadItem(
     val totalSize: Long = 0,
     val downloadedSize: Long = 0,
     val errorMessage: String? = null,
+    val thumbnailPath: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 

@@ -32,6 +32,7 @@ import com.vidly.app.data.manager.DownloadManager
 import com.vidly.app.data.model.DownloadStatus
 import com.vidly.app.data.model.progressText
 import com.vidly.app.data.model.sizeText
+import com.vidly.app.ui.components.MediaThumbnail
 
 @Composable
 fun DownloadQueueInline(
@@ -87,6 +88,10 @@ fun DownloadQueueItemInline(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
+                MediaThumbnail(
+                    path = item.thumbnailPath,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.title.take(40),

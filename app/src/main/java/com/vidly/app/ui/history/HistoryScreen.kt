@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.vidly.app.data.local.HistoryEntity
 import com.vidly.app.data.repository.DownloadRepository
 import com.vidly.app.data.repository.HistoryRepository
+import com.vidly.app.ui.components.MediaThumbnail
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,6 +170,11 @@ fun HistoryItemCard(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    MediaThumbnail(
+                        path = item.thumbnailPath
+                            ?: item.filePath.takeIf { item.mimeType.startsWith("image/") },
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = item.title,

@@ -38,6 +38,18 @@ class DownloadManager {
         }
     }
 
+    fun updateTitle(downloadId: String, title: String) {
+        _downloads.value = _downloads.value.map { item ->
+            if (item.id == downloadId) item.copy(title = title) else item
+        }
+    }
+
+    fun setThumbnail(downloadId: String, thumbnailPath: String?) {
+        _downloads.value = _downloads.value.map { item ->
+            if (item.id == downloadId) item.copy(thumbnailPath = thumbnailPath) else item
+        }
+    }
+
     fun markCompleted(downloadId: String) {
         _downloads.value = _downloads.value.map { item ->
             if (item.id == downloadId) {
