@@ -1,4 +1,4 @@
-# Vidly — Android Video Downloader
+# Vidly | Android Video Downloader
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 
 ---
 
-## ✨ Fitur
+## Fitur
 
 - **Share Intent** — Bagikan link dari Instagram/TikTok/YouTube → Vidly langsung unduh di background
 - **Video & foto** — Post video diunduh apa adanya; post foto disimpan ke `Pictures/Vidly` (carousel menjadi beberapa file)
@@ -24,7 +24,7 @@
 - **Error handling** — Retry otomatis, pesan error dalam Bahasa Indonesia
 - **Rate limit** — 5 unduhan/jam per IP (backend)
 
-## 🏗️ Arsitektur
+## Arsitektur
 
 ```
 ┌─────────────────┐     POST /api/v1/download     ┌─────────────────┐
@@ -37,7 +37,7 @@
    MediaStore (local)                              EC2 + Nginx + HTTPS
 ```
 
-## 📱 Download
+## Download
 
 ### APK (Debug/Staging)
 Unduh dari [GitHub Actions](https://github.com/Cet412/vidly/actions) → pilih run terbaru → **Artifacts** → `vidly-staging-debug`.
@@ -47,7 +47,7 @@ APK release dibuat oleh workflow `android-release.yml` (push ke `main` atau saat
 dan tersedia sebagai artifact `vidly-release` di [GitHub Actions](https://github.com/Cet412/vidly/actions).
 Workflow tidak membuat GitHub Release otomatis.
 
-## 🚀 Build Lokal
+## Build Lokal
 
 ### Prasyarat
 - Android Studio (JBR 17+)
@@ -80,7 +80,7 @@ adb install app\build\outputs\apk\staging\debug\app-staging-debug.apk
 .\gradlew.bat assembleProductionRelease
 ```
 
-## 🔧 Konfigurasi
+## Konfigurasi
 
 ### Backend URL
 Di `app/build.gradle.kts`:
@@ -92,7 +92,7 @@ buildConfigField("String", "API_BASE_URL", "\"https://vidly-staging.ddns.net/\""
 - **Staging**: `https://vidly-staging.ddns.net/`
 - **Production**: (belum tersedia)
 
-## 📂 Struktur Project
+## Struktur Project
 
 ```
 vidly/
@@ -120,7 +120,7 @@ vidly/
 └── .gitignore
 ```
 
-## 🧪 Testing
+## Testing
 
 ```powershell
 # Unit tests
@@ -130,7 +130,7 @@ vidly/
 .\gradlew.bat assembleStagingDebug assembleProductionRelease
 ```
 
-## 📋 CI/CD
+## CI/CD
 
 | Workflow | Trigger | Output |
 |---|---|---|
@@ -145,7 +145,7 @@ vidly/
 | `KEY_ALIAS` | Alias key (`vidly`) |
 | `KEY_PASSWORD` | Password key |
 
-## 🤝 Kontribusi
+## Kontribusi
 
 1. Fork repo
 2. Buat branch feature (`git checkout -b feat/nama-fitur`)
@@ -153,7 +153,7 @@ vidly/
 4. Push ke branch (`git push origin feat/nama-fitur`)
 5. Buat Pull Request ke `staging`
 
-## 📄 Lisensi
+## Lisensi
 
 MIT License — lihat [LICENSE](LICENSE) untuk detail.
 
