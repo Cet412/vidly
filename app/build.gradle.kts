@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.io.File
 
 plugins {
     alias(libs.plugins.android.application)
@@ -16,6 +17,8 @@ val keystoreProps = Properties().apply {
 
 fun signingValue(key: String, env: String): String? =
     keystoreProps.getProperty(key) ?: System.getenv(env)
+
+val stagingDebugKeystorePath = System.getenv("STAGING_DEBUG_KEYSTORE_PATH")
 
 android {
     namespace = "com.vidly.app"
@@ -46,6 +49,18 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"https://vidly-staging.ddns.net/\"")
+            if (!stagingDebugKeystorePath.isNullOrBlank()) {
+                val stableDebugKeystore = File(stagingDebugKeystorePath)
+                check(stableDebugKeystore.isFile) {
+                    "STAGING_DEBUG_KEYSTORE_PATH does not point to a keystore file"
+                }
+                signingConfig = signingConfigs.getByName("debug").apply {
+                    storeFile = stableDebugKeystore
+                    storePassword = "android"
+                    keyAlias = "androiddebugkey"
+                    keyPassword = "android"
+                }
+            }
         }
         release {
             isMinifyEnabled = false

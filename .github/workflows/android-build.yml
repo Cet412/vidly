@@ -31,9 +31,10 @@ jobs:
             echo "::error::Missing repository secret STAGING_DEBUG_KEYSTORE_BASE64"
             exit 1
           fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$STAGING_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
+          KEYSTORE_PATH="$RUNNER_TEMP/vidly-debug.keystore"
+          printf '%s' "$STAGING_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "STAGING_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -54,6 +55,19 @@ jobs:
 
       - name: Build Staging Debug APK
         run: ./gradlew assembleStagingDebug
+
+      - name: Verify APK uses the stable staging signing key
+        if: github.event_name == 'push'
+        run: |
+          APK=$(find app/build/outputs/apk/staging/debug -name '*.apk' -print -quit)
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk '/certificate SHA-256 digest:/ {print $NF}')
+          EXPECTED="639a9683a67c99158af3a74a5694e952d7fcb5e502fb82239db79499e460c25f"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Staging APK certificate fingerprint mismatch: $ACTUAL"
+            exit 1
+          fi
+          echo "Staging APK signing certificate matches the local debug key."
 
       # if: success() eksplisit — APK hanya diunggah kalau test & build lolos.
       - name: Upload Staging Debug APK
