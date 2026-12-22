@@ -40,12 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vidly.app.data.local.HistoryEntity
 import com.vidly.app.data.repository.DownloadRepository
 import com.vidly.app.data.repository.HistoryRepository
 import com.vidly.app.ui.components.MediaThumbnail
+import com.vidly.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,10 +63,10 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Riwayat Unduhan") },
+                title = { Text(stringResource(R.string.download_history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -75,21 +77,27 @@ fun HistoryScreen(
                 value = state.searchQuery,
                 onValueChange = { viewModel.onSearchQueryChanged(it) },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                label = { Text("Cari...") },
+                label = { Text(stringResource(R.string.search)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true
             )
 
+            val platforms = listOf(
+                "" to stringResource(R.string.filter_all),
+                "Instagram" to "Instagram",
+                "TikTok" to "TikTok",
+                "YouTube" to "YouTube",
+                "Local" to stringResource(R.string.platform_local)
+            )
             LazyRow(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)
             ) {
-                val platforms = listOf("Semua", "Instagram", "TikTok", "YouTube")
-                items(platforms) { platform ->
+                items(platforms) { (platform, label) ->
                     FilterChip(
                         onClick = { viewModel.onFilterChanged(platform) },
-                        label = { Text(platform) },
+                        label = { Text(label) },
                         selected = state.selectedPlatform == platform
                     )
                 }
@@ -101,7 +109,7 @@ fun HistoryScreen(
                 }
             } else if (state.items.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Belum ada riwayat unduhan")
+                    Text(stringResource(R.string.history_empty))
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,6 +150,7 @@ fun HistoryItemCard(
     onDelete: () -> Unit,
     onOpen: () -> Unit
 ) {
+    val context = LocalContext.current
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
@@ -158,7 +167,7 @@ fun HistoryItemCard(
                 modifier = Modifier.fillMaxSize().padding(8.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
             }
         },
         content = {
@@ -183,19 +192,19 @@ fun HistoryItemCard(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            text = "${item.platform} • ${item.fileSize / 1024} KB",
+                            text = "${if (item.platform == "Local") context.getString(R.string.platform_local) else item.platform} • ${item.fileSize / 1024} KB",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.getDefault())
+                            text = java.text.SimpleDateFormat("dd MMM yyyy HH:mm", context.resources.configuration.locales[0])
                                 .format(java.util.Date(item.downloadedAt)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = "Hapus")
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                     }
                 }
             }
@@ -213,10 +222,10 @@ fun DeleteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Hapus unduhan?") },
+        title = { Text(stringResource(R.string.delete_download_title)) },
         text = {
             Column {
-                Text("Yakin ingin menghapus \"$title\" dari riwayat?")
+                Text(stringResource(R.string.delete_download_confirmation, title))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 8.dp)
@@ -225,18 +234,18 @@ fun DeleteConfirmDialog(
                         checked = dontShowAgain,
                         onCheckedChange = onDontShowAgainChanged
                     )
-                    Text("Jangan tampilkan lagi")
+                    Text(stringResource(R.string.dont_show_again))
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Hapus")
+                Text(stringResource(R.string.delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.cancel))
             }
         }
     )

@@ -8,11 +8,14 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import com.vidly.app.BuildConfig
+import com.vidly.app.R
 import com.vidly.app.data.api.ApiClient
 import com.vidly.app.data.local.HistoryEntity
 import com.vidly.app.data.manager.DownloadManager
 import com.vidly.app.data.repository.HistoryRepository
 import com.vidly.app.notification.NotificationHelper
+import com.vidly.app.settings.AppLocale
+import com.vidly.app.settings.AppSettings
 import com.vidly.app.util.NetworkUtils
 import com.vidly.app.util.ThumbnailUtil
 import kotlinx.coroutines.Dispatchers
@@ -38,18 +41,23 @@ sealed interface DownloadResult {
 class DownloadRepository {
 
     suspend fun downloadVideo(context: Context, url: String): DownloadResult = withContext(Dispatchers.IO) {
+        val localizedContext = AppLocale.wrap(context, AppSettings.language(context))
         if (BuildConfig.DEBUG) Log.d(TAG, "mulai download url=$url")
-        val notif = NotificationHelper(context)
+        val notif = NotificationHelper(localizedContext)
         val downloadManager = DownloadManager.getInstance()
         val downloadId = downloadManager.addDownload(url, url)
 
-        if (!NetworkUtils.isOnline(context)) {
-            notif.showErrorNotification("Tidak ada koneksi", "Periksa koneksi internet Anda.")
-            downloadManager.markFailed(downloadId, "Offline")
+        if (!NetworkUtils.isOnline(localizedContext)) {
+            val message = localizedContext.getString(R.string.error_network)
+            notif.showErrorNotification(
+                localizedContext.getString(R.string.notification_no_connection),
+                localizedContext.getString(R.string.notification_check_connection)
+            )
+            downloadManager.markFailed(downloadId, message)
             return@withContext DownloadResult.Failure(DownloadError.Network("offline"))
         }
 
-        notif.showProgressNotification("Mengunduh...", 0)
+        notif.showProgressNotification(localizedContext.getString(R.string.notification_downloading), 0)
 
         var lastError: DownloadError = DownloadError.Unknown("unknown")
         var attempt = 0
@@ -60,7 +68,7 @@ class DownloadRepository {
             Log.d(TAG, "percobaan $attempt/$maxAttempts")
 
             val result = try {
-                fetch(context, url, notif, downloadId, downloadManager)
+                fetch(localizedContext, url, notif, downloadId, downloadManager)
             } catch (e: UnknownHostException) {
                 Log.e(TAG, "host tidak ditemukan", e)
                 DownloadResult.Failure(DownloadError.Network(e.message ?: "unknown host"))
@@ -98,7 +106,9 @@ class DownloadRepository {
                     }
 
                     // Tidak retry — tampilkan error
-                    notif.showErrorNotification("Unduhan gagal", result.error.userMessage)
+                    val message = result.error.userMessage(localizedContext)
+                    notif.showErrorNotification(localizedContext.getString(R.string.notification_download_failed), message)
+                    downloadManager.markFailed(downloadId, message)
                     notif.cancelNotification()
                     return@withContext result
                 }
@@ -106,9 +116,10 @@ class DownloadRepository {
         }
 
         // Semua percobaan gagal
-        notif.showErrorNotification("Unduhan gagal", lastError.userMessage)
+        val message = lastError.userMessage(localizedContext)
+        notif.showErrorNotification(localizedContext.getString(R.string.notification_download_failed), message)
         notif.cancelNotification()
-        downloadManager.markFailed(downloadId, lastError.userMessage)
+        downloadManager.markFailed(downloadId, message)
         return@withContext DownloadResult.Failure(lastError)
     }
 
@@ -167,7 +178,10 @@ class DownloadRepository {
                         out.write(buffer, 0, bytesRead)
                         totalWritten += bytesRead
                         val progressPercent = (totalWritten * 100 / maxOf(contentLength, 1L)).toInt()
-                        notif.showProgressNotification("Mengunduh: ${displayName.take(30)}", progressPercent)
+                        notif.showProgressNotification(
+                            context.getString(R.string.notification_downloading) + " ${displayName.take(30)}",
+                            progressPercent
+                        )
                         downloadManager.updateProgress(downloadId, totalWritten, contentLength)
                     }
                     totalWritten
@@ -185,7 +199,7 @@ class DownloadRepository {
                 null
             )
             Log.d(TAG, "selesai: $written byte -> $uri")
-            notif.showCompletionNotification("Unduhan selesai!", displayName)
+            notif.showCompletionNotification(context.getString(R.string.notification_download_complete), displayName)
             notif.cancelNotification()
 
             // Foto memakai dirinya sendiri sebagai preview; video butuh frame.
@@ -234,7 +248,7 @@ class DownloadRepository {
         val zipFile = File(context.cacheDir, "vidly_${System.currentTimeMillis()}.zip")
         return try {
             zipFile.outputStream().use { out ->
-                copyWithProgress(input, out, contentLength, notif, downloadId, downloadManager)
+                copyWithProgress(context, input, out, contentLength, notif, downloadId, downloadManager)
             }
 
             val historyRepository = HistoryRepository(context)
@@ -306,7 +320,10 @@ class DownloadRepository {
                 DownloadResult.Failure(DownloadError.Unknown("Tidak ada foto yang bisa disimpan"))
             } else {
                 downloadManager.setThumbnail(downloadId, uri.toString())
-                notif.showCompletionNotification("Unduhan selesai!", "$savedCount file disimpan")
+                notif.showCompletionNotification(
+                    context.getString(R.string.notification_download_complete),
+                    context.getString(R.string.notification_saved_files, savedCount)
+                )
                 notif.cancelNotification()
                 DownloadResult.Success(uri, totalBytes)
             }
@@ -319,6 +336,7 @@ class DownloadRepository {
     }
 
     private fun copyWithProgress(
+        context: Context,
         input: InputStream,
         out: OutputStream,
         total: Long,
@@ -335,7 +353,7 @@ class DownloadRepository {
                 out.write(buffer, 0, read)
                 totalWritten += read
                 val percent = (totalWritten * 100 / maxOf(total, 1L)).toInt().coerceIn(0, 100)
-                notif.showProgressNotification("Mengunduh...", percent)
+                notif.showProgressNotification(context.getString(R.string.notification_downloading), percent)
                 downloadManager.updateProgress(downloadId, totalWritten, total)
             }
         }

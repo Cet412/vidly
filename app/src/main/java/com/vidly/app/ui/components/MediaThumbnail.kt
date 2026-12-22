@@ -23,7 +23,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vidly.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -53,7 +55,7 @@ fun MediaThumbnail(path: String?, modifier: Modifier = Modifier) {
         if (image != null) {
             Image(
                 bitmap = image,
-                contentDescription = "Pratinjau",
+                contentDescription = stringResource(R.string.preview),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

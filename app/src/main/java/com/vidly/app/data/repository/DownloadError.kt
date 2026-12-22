@@ -1,43 +1,48 @@
 package com.vidly.app.data.repository
 
+import android.content.Context
+import com.vidly.app.R
+
 sealed interface DownloadError {
-    val userMessage: String
+    fun userMessage(context: Context): String
 
     data class Network(val technical: String) : DownloadError {
-        override val userMessage: String = "Tidak dapat terhubung ke server. Periksa koneksi internet Anda."
+        override fun userMessage(context: Context): String = context.getString(R.string.error_network)
     }
 
     data class Timeout(val technical: String) : DownloadError {
-        override val userMessage: String = "Koneksi timeout, coba lagi."
+        override fun userMessage(context: Context): String = context.getString(R.string.error_timeout)
     }
 
     data class Backend(val code: Int, val body: String) : DownloadError {
-        override val userMessage: String = when (code) {
-            400 -> "URL tidak valid atau platform belum didukung."
-            404 -> "Video tidak ditemukan."
-            429 -> "Batas unduhan tercapai, coba lagi dalam 1 jam."
-            500 -> "Server sedang sibuk, coba lagi nanti."
-            502 -> "Server sedang sibuk, coba lagi nanti."
-            503 -> "Server sedang maintenance, coba lagi nanti."
-            else -> "Gagal dari server (kode $code)."
+        override fun userMessage(context: Context): String = when (code) {
+            400 -> context.getString(R.string.error_invalid_url)
+            404 -> context.getString(R.string.error_video_not_found)
+            429 -> context.getString(R.string.error_rate_limited)
+            500, 502 -> context.getString(R.string.error_server_busy)
+            503 -> context.getString(R.string.error_server_maintenance)
+            else -> context.getString(R.string.error_server_code, code)
         }
     }
 
     data class RateLimited(val retryAfterSeconds: Int) : DownloadError {
-        override val userMessage: String =
-            "Batas unduhan tercapai. Coba lagi dalam ${retryAfterSeconds / 60} menit."
+        override fun userMessage(context: Context): String = context.getString(
+            R.string.error_rate_limited_minutes,
+            (retryAfterSeconds / 60).coerceAtLeast(1)
+        )
     }
 
     data class Storage(val technical: String) : DownloadError {
-        override val userMessage: String = when {
-            technical.contains("permission", ignoreCase = true) -> "Izin penyimpanan ditolak."
-            technical.contains("space", ignoreCase = true) -> "Penyimpanan penuh."
-            technical.contains("no space", ignoreCase = true) -> "Penyimpanan penuh."
-            else -> "Gagal menyimpan file: $technical"
+        override fun userMessage(context: Context): String = when {
+            technical.contains("permission", ignoreCase = true) ->
+                context.getString(R.string.error_storage_permission)
+            technical.contains("space", ignoreCase = true) ->
+                context.getString(R.string.error_storage_full)
+            else -> context.getString(R.string.error_storage_generic, technical)
         }
     }
 
     data class Unknown(val technical: String) : DownloadError {
-        override val userMessage: String = "Terjadi kesalahan: $technical"
+        override fun userMessage(context: Context): String = context.getString(R.string.error_generic, technical)
     }
 }

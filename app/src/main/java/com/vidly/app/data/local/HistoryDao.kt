@@ -35,4 +35,7 @@ interface HistoryDao {
 
     @Query("SELECT COUNT(*) FROM download_history")
     suspend fun count(): Int
+
+    @Query("SELECT filePath FROM download_history")
+    suspend fun getExistingFilePaths(): List<String>
 }

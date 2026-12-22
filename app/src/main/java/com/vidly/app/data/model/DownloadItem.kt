@@ -1,5 +1,8 @@
 package com.vidly.app.data.model
 
+import android.content.Context
+import com.vidly.app.R
+
 data class DownloadItem(
     val id: String,
     val url: String,
@@ -26,14 +29,14 @@ fun DownloadItem.progressPercent(): Int {
     return if (totalSize > 0) ((downloadedSize * 100) / totalSize).toInt() else 0
 }
 
-fun DownloadItem.progressText(): String {
+fun DownloadItem.progressText(context: Context): String {
     return when (status) {
-        DownloadStatus.QUEUED -> "Antri"
+        DownloadStatus.QUEUED -> context.getString(R.string.queued)
         DownloadStatus.DOWNLOADING -> "${progressPercent()}%"
-        DownloadStatus.COMPLETED -> "Selesai"
-        DownloadStatus.FAILED -> "Gagal"
-        DownloadStatus.PAUSED -> "Dijeda"
-        DownloadStatus.CANCELLED -> "Dibatalkan"
+        DownloadStatus.COMPLETED -> context.getString(R.string.completed)
+        DownloadStatus.FAILED -> context.getString(R.string.failed)
+        DownloadStatus.PAUSED -> context.getString(R.string.paused)
+        DownloadStatus.CANCELLED -> context.getString(R.string.cancelled)
     }
 }
 

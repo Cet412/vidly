@@ -19,7 +19,7 @@ data class HistoryState(
     val items: List<HistoryEntity> = emptyList(),
     val isLoading: Boolean = true,
     val searchQuery: String = "",
-    val selectedPlatform: String = "Semua",
+    val selectedPlatform: String = "",
     val showDeleteDialog: Boolean = false,
     val itemToDelete: HistoryEntity? = null,
     val dontShowAgain: Boolean = false
@@ -33,6 +33,7 @@ class HistoryViewModel(private val repository: HistoryRepository) : ViewModel() 
     private val prefs by lazy { null } // placeholder
 
     init {
+        viewModelScope.launch { repository.restoreExistingMedia() }
         observeItems()
     }
 
@@ -40,11 +41,11 @@ class HistoryViewModel(private val repository: HistoryRepository) : ViewModel() 
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             val flow = when {
-                _state.value.searchQuery.isNotBlank() && _state.value.selectedPlatform != "Semua" ->
+                _state.value.searchQuery.isNotBlank() && _state.value.selectedPlatform.isNotBlank() ->
                     repository.searchAndFilter(_state.value.searchQuery, _state.value.selectedPlatform)
                 _state.value.searchQuery.isNotBlank() ->
                     repository.search(_state.value.searchQuery)
-                _state.value.selectedPlatform != "Semua" ->
+                _state.value.selectedPlatform.isNotBlank() ->
                     repository.filterByPlatform(_state.value.selectedPlatform)
                 else ->
                     repository.getAll()
