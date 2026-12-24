@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -15,6 +14,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +67,7 @@ fun SettingsDrawer(
 
             Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
             ThemeDropdown(selected = themeMode, onSelected = onThemeModeChanged)
-            LanguageSearchDropdown(selected = language, onSelected = onLanguageChanged)
+            LanguageDropdown(selected = language, onSelected = onLanguageChanged)
 
             Spacer(modifier = Modifier.weight(1f))
 
@@ -133,67 +133,47 @@ private fun ThemeDropdown(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LanguageSearchDropdown(
+private fun LanguageDropdown(
     selected: String,
     onSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
     val options = listOf(
         AppSettings.LANGUAGE_SYSTEM to stringResource(R.string.language_system),
-        AppSettings.LANGUAGE_INDONESIAN to stringResource(R.string.language_indonesian),
-        AppSettings.LANGUAGE_ENGLISH to stringResource(R.string.language_english)
+        AppSettings.LANGUAGE_ENGLISH to stringResource(R.string.language_english),
+        AppSettings.LANGUAGE_INDONESIAN to stringResource(R.string.language_indonesian)
     )
     val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
-    val filteredOptions = options.filter { (_, label) ->
-        label.contains(query.trim(), ignoreCase = true)
-    }
 
     Column {
         Text(stringResource(R.string.language), style = MaterialTheme.typography.labelLarge)
+        Spacer(modifier = Modifier.height(4.dp))
         ExposedDropdownMenuBox(
             expanded = expanded,
-            onExpandedChange = {
-                expanded = it
-                if (!it) query = ""
-            }
+            onExpandedChange = { expanded = it }
         ) {
             OutlinedTextField(
-                value = if (expanded) query else selectedLabel,
-                onValueChange = {
-                    query = it
-                    expanded = true
-                },
+                value = selectedLabel,
+                onValueChange = {},
+                readOnly = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .menuAnchor(),
-                label = { Text(stringResource(R.string.search_language)) },
-                trailingIcon = { androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                label = { Text(stringResource(R.string.language)) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                 singleLine = true
             )
             ExposedDropdownMenu(
                 expanded = expanded,
-                onDismissRequest = {
-                    expanded = false
-                    query = ""
-                },
-                modifier = Modifier.heightIn(max = 300.dp)
+                onDismissRequest = { expanded = false }
             ) {
-                filteredOptions.forEach { (code, label) ->
+                options.forEach { (code, label) ->
                     DropdownMenuItem(
                         text = { Text(label) },
                         onClick = {
-                            onSelected(code)
                             expanded = false
-                            query = ""
+                            onSelected(code)
                         }
-                    )
-                }
-                if (filteredOptions.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.no_languages_found)) },
-                        onClick = {},
-                        enabled = false
                     )
                 }
             }

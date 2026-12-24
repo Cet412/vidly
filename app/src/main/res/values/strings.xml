@@ -22,8 +22,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="language">Language</string>
-    <string name="search_language">Search language</string>
-    <string name="no_languages_found">No languages found</string>
     <string name="language_system">System default</string>
     <string name="language_indonesian">Bahasa Indonesia</string>
     <string name="language_english">English</string>

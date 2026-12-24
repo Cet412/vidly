@@ -41,7 +41,7 @@ sealed interface DownloadResult {
 class DownloadRepository {
 
     suspend fun downloadVideo(context: Context, url: String): DownloadResult = withContext(Dispatchers.IO) {
-        val localizedContext = AppLocale.wrap(context, AppSettings.language(context))
+        val localizedContext = AppLocale.wrap(context, AppSettings.language())
         if (BuildConfig.DEBUG) Log.d(TAG, "mulai download url=$url")
         val notif = NotificationHelper(localizedContext)
         val downloadManager = DownloadManager.getInstance()

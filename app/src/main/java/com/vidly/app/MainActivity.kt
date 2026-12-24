@@ -1,16 +1,15 @@
 package com.vidly.app
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import com.vidly.app.ui.download.DownloadQueueInline
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +52,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,14 +61,13 @@ import com.vidly.app.data.repository.DownloadResult
 import com.vidly.app.ui.history.HistoryScreen
 import com.vidly.app.data.repository.HistoryRepository
 import com.vidly.app.service.DownloadService
-import com.vidly.app.settings.AppLocale
 import com.vidly.app.settings.AppSettings
 import com.vidly.app.settings.ThemeMode
 import com.vidly.app.ui.settings.SettingsDrawer
 import com.vidly.app.ui.theme.VidlyTheme
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private var pendingUrl: String? = null
 
@@ -84,10 +80,6 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             Log.d(TAG, "izin membaca media lama: $granted")
         }
-
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocale.wrap(newBase, AppSettings.language(newBase)))
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,31 +106,28 @@ class MainActivity : ComponentActivity() {
         pendingUrl = resolveUrl(savedInstanceState ?: Bundle())
         val settings = getSharedPreferences(AppSettings.PREFERENCES, MODE_PRIVATE)
         val initialTheme = AppSettings.themeMode(this)
-        val initialLanguage = AppSettings.language(this)
+        val initialLanguage = AppSettings.language()
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(initialTheme) }
             var language by rememberSaveable { mutableStateOf(initialLanguage) }
-            val localizedContext = remember(language) { AppLocale.wrap(this@MainActivity, language) }
-            CompositionLocalProvider(LocalContext provides localizedContext) {
-                VidlyTheme(themeMode = themeMode) {
-                    VidlyHome(
-                        shareUrl = pendingUrl,
-                        downloadRepository = DownloadRepository(),
-                        historyRepository = HistoryRepository(applicationContext),
-                        appContext = applicationContext,
-                        themeMode = themeMode,
-                        language = language,
-                        onThemeModeChanged = { selected ->
-                            themeMode = selected
-                            settings.edit().putString(AppSettings.KEY_THEME, selected.preferenceValue).apply()
-                        },
-                        onLanguageChanged = { selected ->
-                            language = selected
-                            settings.edit().putString(AppSettings.KEY_LANGUAGE, selected).apply()
-                            recreate()
-                        }
-                    )
-                }
+            VidlyTheme(themeMode = themeMode) {
+                VidlyHome(
+                    shareUrl = pendingUrl,
+                    downloadRepository = DownloadRepository(),
+                    historyRepository = HistoryRepository(applicationContext),
+                    appContext = applicationContext,
+                    themeMode = themeMode,
+                    language = language,
+                    onThemeModeChanged = { selected ->
+                        themeMode = selected
+                        settings.edit().putString(AppSettings.KEY_THEME, selected.preferenceValue).apply()
+                    },
+                    onLanguageChanged = { selected ->
+                        language = selected
+                        // AppCompatDelegate applies the locale and recreates the activity.
+                        AppSettings.setLanguage(selected)
+                    }
+                )
             }
         }
     }

@@ -23,8 +23,6 @@
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
     <string name="language">Bahasa</string>
-    <string name="search_language">Cari bahasa</string>
-    <string name="no_languages_found">Bahasa tidak ditemukan</string>
     <string name="language_system">Bahasa sistem</string>
     <string name="language_indonesian">Bahasa Indonesia</string>
     <string name="language_english">English</string>
