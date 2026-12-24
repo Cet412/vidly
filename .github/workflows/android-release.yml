@@ -3,8 +3,13 @@ name: Android Release
 on:
   push:
     branches: [main]
+    tags: ['v*']
   release:
     types: [created]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-release:
@@ -35,10 +40,29 @@ jobs:
         run: chmod +x gradlew
 
       # Decode keystore base64 dari secret ke file di root project.
+      # Gagal lebih awal dengan pesan jelas kalau secret signing belum terpasang,
+      # bukan error keystore korup dari Gradle di tengah build.
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -z "${KEYSTORE_BASE64:-}" ] && missing="$missing KEYSTORE_BASE64"
+          [ -z "${KEYSTORE_PASSWORD:-}" ] && missing="$missing KEYSTORE_PASSWORD"
+          [ -z "${KEY_ALIAS:-}" ] && missing="$missing KEY_ALIAS"
+          [ -z "${KEY_PASSWORD:-}" ] && missing="$missing KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          chmod 600 release.keystore
+          test -s release.keystore
+          echo "release.keystore decoded ($(stat -c%s release.keystore) bytes)"
 
       - name: Run Unit Tests
         run: ./gradlew testProductionReleaseUnitTest
@@ -53,27 +77,47 @@ jobs:
 
       - name: Verify APK is signed
         run: |
+          set -euo pipefail
           APK=$(ls app/build/outputs/apk/production/release/*.apk | head -1)
           echo "APK: $APK"
           if [[ "$APK" == *unsigned* ]]; then
-            echo "APK tidak tertandatangani — secret keystore tidak terpasang."
+            echo "::error::APK tidak tertandatangani — secret keystore tidak terpasang."
             exit 1
           fi
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK"
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk '/certificate SHA-256 digest:/ {print $NF}')
+          EXPECTED="198d768011e9526432eba025f094d5274f096b42388096190094dcc0e86def22"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Release APK certificate fingerprint mismatch: $ACTUAL (expected $EXPECTED)"
+            exit 1
+          fi
+          echo "Release APK certificate matches the release key."
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          APK=$(ls app/build/outputs/apk/production/release/*.apk | head -1)
+          cp "$APK" "dist/vidly-${GITHUB_REF_NAME}.apk"
+          (cd dist && sha256sum vidly-*.apk > checksums.txt && cat checksums.txt)
 
       - name: Upload Release APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: vidly-release
-          path: app/build/outputs/apk/production/release/*.apk
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/') && success()
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/production/release/*.apk
+          files: |
+            dist/*.apk
+            dist/checksums.txt
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

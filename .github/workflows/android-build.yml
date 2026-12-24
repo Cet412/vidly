@@ -1,8 +1,10 @@
 name: Android Build & Test
 
 on:
+  # Push ke main tidak lagi membangun APK staging debug; rilis production
+  # ditangani android-release.yml dari tag. PR ke main/staging tetap dites.
   push:
-    branches: [staging, main]
+    branches: [staging]
   pull_request:
     branches: [staging, main]
 
