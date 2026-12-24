@@ -28,8 +28,9 @@ android {
         applicationId = "com.vidly.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // Release signing & versioning: versionCode = major*10000 + minor*100 + patch.
+        versionCode = 10000
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
