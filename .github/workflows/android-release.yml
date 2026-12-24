@@ -23,9 +23,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # Android SDK sudah terpasang di runner ubuntu-latest (dipakai juga oleh
+      # android-build.yml). Action setup-android lama tidak dipakai lagi karena
+      # kerap gagal di runner terbaru.
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
